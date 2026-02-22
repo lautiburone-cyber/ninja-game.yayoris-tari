@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOYAIS TERI - Runner</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        /* === ESTILOS GENERALES === */
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body, html {
+            width: 100%; height: 100%;
+            background-color: #030305; overflow: hidden;
+            font-family: 'VT323', monospace;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        canvas {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
+            image-rendering: pixelated;
+            z-index: 1;
+        }
+
+        /* === INTERFAZ (UI) === */
+        #ui-layer {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 10; pointer-events: none;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+
+        #score-display {
+            position: absolute; top: 20px; right: 30px;
+            font-size: 3rem; color: #fff; text-shadow: 2px 2px 0 #000;
+            display: none; transition: opacity 2s;
+        }
+
+        /* Subtítulos para el Ojo Cósmico */
+        #subtitle-display {
+            position: absolute; top: 25%; width: 100%;
+            text-align: center; font-size: 3.5rem; color: #ff1111;
+            text-shadow: 0 0 10px #ff0000, 0 0 40px #000, 0 0 20px #500;
+            pointer-events: none; opacity: 0; transition: opacity 0.5s;
+            letter-spacing: 5px; font-family: 'VT323', monospace;
+            z-index: 5; font-weight: bold;
+        }
+
+        #menu-container, #game-over-container {
+            text-align: center;
+            background: linear-gradient(180deg, rgba(15, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.95) 100%);
+            padding: 50px 70px; 
+            border: 1px solid #333;
+            border-top: 4px solid #b30000;
+            border-bottom: 4px solid #b30000;
+            box-shadow: 0 0 50px rgba(200, 0, 0, 0.15), inset 0 0 20px rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            pointer-events: auto;
+            position: relative;
+        }
+
+        #menu-container::after, #game-over-container::after {
+            content: "";
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.2) 2px, rgba(0,0,0,0.2) 4px);
+            pointer-events: none;
+        }
+
+        #game-over-container { display: none; }
+
+        h1.title {
+            font-size: 6rem; color: #ffffff; letter-spacing: 0.3rem;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 40px rgba(200, 0, 0, 0.8);
+            margin-bottom: 5px;
+            animation: pulseAura 3s infinite alternate;
+            position: relative; z-index: 2;
+        }
+
+        .author {
+            color: #888; font-size: 1.5rem; margin-bottom: 40px; letter-spacing: 2px;
+            position: relative; z-index: 2;
+        }
+
+        h2.subtitle {
+            font-size: 4rem; color: #ff3333; margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            position: relative; z-index: 2;
+        }
+        
+        p.final-score { font-size: 2.5rem; color: #fff; margin-bottom: 10px; position: relative; z-index: 2; }
+        p.high-score { font-size: 1.8rem; color: #ffaa00; margin-bottom: 30px; position: relative; z-index: 2; }
+
+        @keyframes pulseAura {
+            0% { text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 30px rgba(200, 0, 0, 0.4); }
+            100% { text-shadow: 0 0 15px rgba(255, 255, 255, 1), 0 0 60px rgba(220, 0, 0, 0.9); }
+        }
+
+        .btn {
+            background: rgba(179, 0, 0, 0.1); color: #fff;
+            font-family: 'VT323', monospace; font-size: 2.5rem;
+            padding: 12px 50px; border: 2px solid #b30000;
+            cursor: pointer; transition: all 0.2s ease;
+            text-transform: uppercase;
+            position: relative; z-index: 2;
+            letter-spacing: 2px;
+        }
+
+        .btn:hover {
+            background: #b30000; border-color: #ff3333;
+            text-shadow: 0 0 10px #fff;
+            box-shadow: 0 0 25px rgba(255, 0, 0, 0.6);
+            transform: scale(1.05);
+        }
+
+        .controls-hint {
+            margin-top: 30px; color: #666; font-size: 1.5rem;
+            position: relative; z-index: 2;
+        }
+
+        /* === FINAL ÉPICO === */
+        #true-ending-container {
+            display: none; position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%; background: #000; z-index: 100;
+            flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 4s ease-in;
+        }
+        #true-ending-container h1 {
+            font-size: 8rem; color: #0a0000; 
+            text-shadow: 0 0 20px rgba(200,0,0,0.6), 0 0 40px rgba(200,0,0,0.3);
+            letter-spacing: 1.5rem; font-family: 'VT323'; margin-bottom: 0;
+        }
+        #true-ending-container p {
+            font-size: 2.5rem; color: #555; letter-spacing: 0.8rem;
+            margin-top: 20px; font-family: 'VT323';
+        }
+        #white-flash {
+            display: none; position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%; background: #fff; z-index: 90;
+        }
+
+        @media (max-width: 768px) {
+            h1.title { font-size: 4rem; }
+            .btn { font-size: 2rem; }
+            #score-display { font-size: 2rem; }
+            #subtitle-display { font-size: 2.5rem; }
+            #true-ending-container h1 { font-size: 4rem; }
+            #true-ending-container p { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas" width="640" height="360"></canvas>
+
+    <div id="white-flash"></div>
+
+    <div id="ui-layer">
+        <div id="score-display">00000</div>
+        <div id="subtitle-display"></div>
+
+        <div id="menu-container">
+            <h1 class="title">YOYAIS TERI</h1>
+            <div class="author">EL NINJA DE LA LUNA DE SANGRE</div>
+            <p class="high-score" id="menuHighScoreText">MEJOR PUNTUACIÓN: 0</p>
+            <button class="btn" id="playBtn">INICIAR MISIÓN</button>
+            <div class="controls-hint">[ ESPACIO / CLIC / TOQUE PARA SALTAR ]<br><br><span style="font-size: 1.2rem; color: #444;">(PERMITE DOBLE SALTO)</span></div>
+        </div>
+
+        <div id="game-over-container">
+            <h2 class="subtitle">HAS CAÍDO</h2>
+            <p class="final-score" id="finalScoreText">PUNTUACIÓN: 0</p>
+            <p class="high-score" id="gameOverHighScoreText">MEJOR PUNTUACIÓN: 0</p>
+            <button class="btn" id="restartBtn">REINTENTAR</button>
+        </div>
+    </div>
+
+    <!-- PANTALLA DEL FINAL VERDADERO -->
+    <div id="true-ending-container">
+        <h1>YOYAIS TERI</h1>
+        <p>EL FIN ERA EL COMIENZO</p>
+    </div>
+
+    <script>
+        // === CONFIGURACIÓN INICIAL ===
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        // Elementos UI
+        const uiMenu = document.getElementById('menu-container');
+        const uiGameOver = document.getElementById('game-over-container');
+        const uiScore = document.getElementById('score-display');
+        const uiSubtitle = document.getElementById('subtitle-display');
+        const scoreText = document.getElementById('finalScoreText');
+        const menuHighScoreText = document.getElementById('menuHighScoreText');
+        const gameOverHighScoreText = document.getElementById('gameOverHighScoreText');
+        const trueEndingContainer = document.getElementById('true-ending-container');
+        const whiteFlash = document.getElementById('white-flash');
+
+        // === SISTEMA DE AUDIO PROCEDURAL ===
+        let audioCtx;
+        let windFilter, windGain, droneOscillator, droneGain;
+        let audioStarted = false;
+
+        function initAudio() {
+            if (audioStarted) return;
+            audioStarted = true;
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+
+            const bufferSize = audioCtx.sampleRate * 2;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+            const whiteNoise = audioCtx.createBufferSource();
+            whiteNoise.buffer = noiseBuffer;
+            whiteNoise.loop = true;
+
+            windFilter = audioCtx.createBiquadFilter(); windFilter.type = 'lowpass'; windFilter.frequency.value = 400;
+            windGain = audioCtx.createGain(); windGain.gain.value = 0.2;
+
+            whiteNoise.connect(windFilter); windFilter.connect(windGain); windGain.connect(audioCtx.destination);
+            whiteNoise.start();
+
+            droneOscillator = audioCtx.createOscillator(); droneOscillator.type = 'sawtooth'; droneOscillator.frequency.value = 50;
+            const droneFilter = audioCtx.createBiquadFilter(); droneFilter.type = 'lowpass'; droneFilter.frequency.value = 100;
+            droneGain = audioCtx.createGain(); droneGain.gain.value = 0.0;
+
+            droneOscillator.connect(droneFilter); droneFilter.connect(droneGain); droneGain.connect(audioCtx.destination);
+            droneOscillator.start();
+        }
+
+        function playJumpSound() {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = 'sine'; osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+        }
+
+        function playCrashSound() {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = 'sawtooth'; osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(100, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.3);
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+
+        function playFootstepSound() {
+            if(!audioCtx) return;
+            const bufferSize = audioCtx.sampleRate * 0.03; 
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+            const noise = audioCtx.createBufferSource(); noise.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 600;
+            const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.03);
+            noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+            noise.start();
+        }
+
+        function playEarthCrackSound() {
+            if(!audioCtx) return;
+            const bufferSize = audioCtx.sampleRate * 0.5;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+            const noiseSource = audioCtx.createBufferSource(); noiseSource.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.setValueAtTime(800, audioCtx.currentTime); filter.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.5);
+            const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.8, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+            noiseSource.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+            noiseSource.start();
+        }
+
+        function playDeepRumble(duration = 3.5, intensity = 0.6) {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(30, audioCtx.currentTime); osc.frequency.linearRampToValueAtTime(15, audioCtx.currentTime + duration);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(intensity, audioCtx.currentTime + 0.5); 
+            gain.gain.linearRampToValueAtTime(intensity, audioCtx.currentTime + duration - 1.0); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + duration);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        }
+        
+        function playMeteorSound() {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 1.5);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.8, audioCtx.currentTime + 0.5);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.5);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 1.5);
+        }
+
+        function playEpicFinalChord() {
+            if(!audioCtx) return;
+            const freqs = [32.7, 49.0, 65.4]; 
+            freqs.forEach(f => {
+                const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.value = f;
+                gain.gain.setValueAtTime(0, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 2);
+                gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 6);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 10);
+                
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(100, audioCtx.currentTime);
+                filter.frequency.linearRampToValueAtTime(1000, audioCtx.currentTime + 4);
+                filter.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 10);
+
+                osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + 10);
+            });
+        }
+
+        function speakEventPhrase(text, pitch = 0.1, rate = 0.6) {
+            uiSubtitle.innerText = text;
+            uiSubtitle.style.opacity = 1;
+            setTimeout(() => { uiSubtitle.style.opacity = 0; }, 3500);
+
+            playDeepRumble();
+
+            if (window.speechSynthesis) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'es-ES';
+                utterance.pitch = pitch; 
+                utterance.rate = rate;  
+                utterance.volume = 1.0;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // === ESTADO DEL JUEGO ===
+        let state = 'MENU'; 
+        let score = 0;
+        let highScore = localStorage.getItem('yoyais_highscore') || 0;
+        menuHighScoreText.innerText = `MEJOR PUNTUACIÓN: ${Math.floor(highScore)}`;
+
+        let globalDistance = 0;
+        let baseSpeed = 4;
+        let speedMultiplier = 1;
+        let lastTime = 0;
+        let lastFootstepDist = 0;
+        let currentSpeedVal = 0; 
+
+        // Variables de Eventos
+        let blinkTimer = 0;
+        let dustParticles = [];
+        let eventFlags = {};
+        let mountainCollapseY = 0;
+
+        // Variables del Final (Ending)
+        let endingTimer = 0;
+        let meteorY = -100;
+        let abyssOpened = false;
+        let ninjaLookingUp = false;
+        let redLightIntensity = 0;
+        let disintegrationParticles = [];
+
+        // Variables del Entorno / Parallax
+        const groundY = canvas.height - 60;
+        let groundOffset = 0; let mountainFrontOffset = 0; let mountainBackOffset = 0;
+
+        // Entidad: Ninja (Doble Salto)
+        const ninja = {
+            x: 100, y: groundY, vy: 0,
+            gravityBase: 0.7, gravityFall: 1.4, jumpForce: -13,
+            onGround: true, width: 20, height: 36,
+            jumpCount: 0, maxJumps: 2
+        };
+
+        let saws = []; let nextSawTimer = 0;
+
+        // === OPTIMIZACIÓN EXTREMA: PRE-RENDERIZADO PROCEDURAL PARA MÓVILES (60FPS) ===
+        const moonRadius = 50;
+        
+        // 1. Fondo de Cielo (Evita crear un gradiente lineal por frame)
+        const bgCanvas = document.createElement('canvas'); bgCanvas.width = 1; bgCanvas.height = 360;
+        const bgCtx = bgCanvas.getContext('2d');
+        const bgGrad = bgCtx.createLinearGradient(0, 0, 0, 360);
+        bgGrad.addColorStop(0, '#020205'); bgGrad.addColorStop(1, '#080811');
+        bgCtx.fillStyle = bgGrad; bgCtx.fillRect(0,0,1,360);
+
+        // 2. Resplandor Rojo (Aura del Ojo / Luna)
+        const eyeGlowCanvas = document.createElement('canvas'); eyeGlowCanvas.width = 300; eyeGlowCanvas.height = 300;
+        const egCtx = eyeGlowCanvas.getContext('2d');
+        let egG = egCtx.createRadialGradient(150, 150, 0, 150, 150, 150);
+        egG.addColorStop(0, 'rgba(255, 0, 0, 1)'); egG.addColorStop(1, 'rgba(255, 0, 0, 0)');
+        egCtx.fillStyle = egG; egCtx.beginPath(); egCtx.arc(150, 150, 150, 0, Math.PI * 2); egCtx.fill();
+
+        // 3. Resplandor Blanco (Aura Inicial de la Luna)
+        const whiteGlowCanvas = document.createElement('canvas'); whiteGlowCanvas.width = 300; whiteGlowCanvas.height = 300;
+        const wgCtx = whiteGlowCanvas.getContext('2d');
+        let wgG = wgCtx.createRadialGradient(150, 150, 0, 150, 150, 150);
+        wgG.addColorStop(0, 'rgba(255, 255, 255, 1)'); wgG.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        wgCtx.fillStyle = wgG; wgCtx.beginPath(); wgCtx.arc(150, 150, 150, 0, Math.PI * 2); wgCtx.fill();
+
+        // 4. Meteorito Destructor Completo
+        const meteorCanvas = document.createElement('canvas'); meteorCanvas.width = 160; meteorCanvas.height = 400;
+        const metCtx = meteorCanvas.getContext('2d');
+        let mG = metCtx.createRadialGradient(80, 80, 0, 80, 80, 80);
+        mG.addColorStop(0, '#ffffff'); mG.addColorStop(0.1, '#ffcc00'); mG.addColorStop(0.3, '#ff0000'); mG.addColorStop(1, 'rgba(255,0,0,0)');
+        metCtx.fillStyle = mG; metCtx.beginPath(); metCtx.arc(80, 80, 80, 0, Math.PI * 2); metCtx.fill();
+        metCtx.fillStyle = '#220000'; metCtx.beginPath(); metCtx.arc(80, 80, 14, 0, Math.PI * 2); metCtx.fill();
+        metCtx.fillStyle = '#ffffff'; metCtx.beginPath(); metCtx.arc(80, 80, 8, 0, Math.PI * 2); metCtx.fill();
+        metCtx.fillStyle = 'rgba(255, 50, 0, 0.8)'; metCtx.beginPath();
+        metCtx.moveTo(65, 80); metCtx.lineTo(95, 80); metCtx.lineTo(80, 380); metCtx.fill();
+
+        // 5. Luz del Abismo
+        const abyssGlowCanvas = document.createElement('canvas'); abyssGlowCanvas.width = 300; abyssGlowCanvas.height = 1;
+        const agCtx = abyssGlowCanvas.getContext('2d');
+        let aG = agCtx.createLinearGradient(0, 0, 300, 0);
+        aG.addColorStop(0, `rgba(255, 0, 0, 1)`); aG.addColorStop(0.2, `rgba(255, 100, 100, 0.8)`); aG.addColorStop(1, 'rgba(255, 0, 0, 0)');
+        agCtx.fillStyle = aG; agCtx.fillRect(0,0,300,1);
+
+        // 6. Borde Rocoso del Cráter
+        const abyssEdgeCanvas = document.createElement('canvas'); abyssEdgeCanvas.width = 80; abyssEdgeCanvas.height = 80;
+        const aeCtx = abyssEdgeCanvas.getContext('2d');
+        aeCtx.fillStyle = '#0a0a0f'; aeCtx.beginPath(); aeCtx.moveTo(50, 0);
+        for(let y = 0; y <= 60; y += 8) { let offsetX = Math.sin((y+300) * 0.4) * 12 + Math.cos((y+300) * 0.15) * 8; aeCtx.lineTo(50 + offsetX, y); }
+        aeCtx.lineTo(0, 60); aeCtx.lineTo(0, 0); aeCtx.fill();
+        aeCtx.strokeStyle = 'rgba(255, 50, 0, 1)'; aeCtx.lineWidth = 4; aeCtx.beginPath(); aeCtx.moveTo(50, 0);
+        for(let y = 0; y <= 60; y += 8) { let offsetX = Math.sin((y+300) * 0.4) * 12 + Math.cos((y+300) * 0.15) * 8; aeCtx.lineTo(50 + offsetX, y); }
+        aeCtx.stroke();
+
+        // 7. Base de la Luna
+        const moonCanvas = document.createElement('canvas'); moonCanvas.width = moonRadius * 2; moonCanvas.height = moonRadius * 2;
+        const mCtx = moonCanvas.getContext('2d');
+        mCtx.fillStyle = '#ffffff'; mCtx.beginPath(); mCtx.arc(moonRadius, moonRadius, moonRadius - 2, 0, Math.PI * 2); mCtx.fill();
+        mCtx.strokeStyle = 'rgba(0, 0, 0, 0.4)'; mCtx.lineWidth = 1.5;
+        for(let i=0; i<12; i++) {
+            mCtx.beginPath(); let x = moonRadius + (Math.random() * 80 - 40), y = moonRadius + (Math.random() * 80 - 40);
+            mCtx.moveTo(x, y); for(let j=0; j<3; j++) { x += (Math.random() * 16 - 8); y += (Math.random() * 16 - 8); mCtx.lineTo(x, y); } mCtx.stroke();
+        }
+        for(let i=0; i<150; i++) { mCtx.fillStyle = `rgba(0,0,0,${Math.random() * 0.15})`; mCtx.fillRect(moonRadius + (Math.random() * 90 - 45), moonRadius + (Math.random() * 90 - 45), 2, 2); }
+
+        // 8. Iris del Ojo
+        const irisCanvas = document.createElement('canvas'); irisCanvas.width = moonRadius * 2; irisCanvas.height = moonRadius * 2;
+        const iCtx = irisCanvas.getContext('2d');
+        iCtx.translate(moonRadius, moonRadius);
+        let irisGrad = iCtx.createRadialGradient(0, 0, 0, 0, 0, moonRadius * 0.7);
+        irisGrad.addColorStop(0, '#ffcc00'); irisGrad.addColorStop(0.3, '#ff3300');
+        irisGrad.addColorStop(0.8, '#550000'); irisGrad.addColorStop(1, '#110000');
+        iCtx.fillStyle = irisGrad; iCtx.beginPath(); iCtx.arc(0, 0, moonRadius * 0.7, 0, Math.PI * 2); iCtx.fill();
+        iCtx.strokeStyle = 'rgba(0, 0, 0, 0.5)'; iCtx.lineWidth = 1;
+        for(let i=0; i<16; i++) {
+            iCtx.beginPath(); iCtx.moveTo(0, 0); let angle = (i / 16) * Math.PI * 2;
+            iCtx.bezierCurveTo(Math.cos(angle+0.2)*moonRadius*0.3, Math.sin(angle+0.2)*moonRadius*0.3, Math.cos(angle-0.2)*moonRadius*0.6, Math.sin(angle-0.2)*moonRadius*0.6, Math.cos(angle)*moonRadius, Math.sin(angle)*moonRadius);
+            iCtx.stroke();
+        }
+
+        // 9. Sierra Base
+        const sawCanvas = document.createElement('canvas'); sawCanvas.width = 36; sawCanvas.height = 36;
+        const sCtx = sawCanvas.getContext('2d');
+        sCtx.translate(18, 18);
+        sCtx.fillStyle = '#666'; sCtx.beginPath(); sCtx.arc(0, 0, 14, 0, Math.PI * 2); sCtx.fill();
+        sCtx.fillStyle = '#444'; sCtx.beginPath(); sCtx.arc(0, 0, 10, 0, Math.PI * 2); sCtx.fill();
+        sCtx.fillStyle = '#888';
+        for(let i=0; i<8; i++) { sCtx.rotate((Math.PI * 2) / 8); sCtx.beginPath(); sCtx.moveTo(0, 12); sCtx.lineTo(4, 18); sCtx.lineTo(-2, 18); sCtx.fill(); }
+        sCtx.fillStyle = '#ff1111'; sCtx.beginPath(); sCtx.arc(0, 0, 3, 0, Math.PI * 2); sCtx.fill();
+
+        function createMountains(yOffset, peakCount, color, heightVar) {
+            let points = []; let segmentWidth = (canvas.width * 2) / peakCount;
+            points.push({x: 0, y: canvas.height}); points.push({x: 0, y: yOffset + Math.random() * heightVar});
+            for(let i = 1; i <= peakCount; i++) points.push({ x: i * segmentWidth + (Math.random() * 20 - 10), y: yOffset + (Math.random() * heightVar - heightVar/2) });
+            points.push({x: canvas.width * 2, y: canvas.height});
+            const mCanvas = document.createElement('canvas'); mCanvas.width = canvas.width * 2; mCanvas.height = canvas.height;
+            const ctxM = mCanvas.getContext('2d'); ctxM.fillStyle = color; ctxM.beginPath();
+            points.forEach((p, index) => { if(index === 0) ctxM.moveTo(p.x, p.y); else ctxM.lineTo(p.x, p.y); }); ctxM.fill(); return mCanvas;
+        }
+        const canvasMountainsBack = createMountains(180, 16, '#0b0c16', 80);
+        const canvasMountainsFront = createMountains(240, 12, '#141626', 60);
+
+        const groundCanvas = document.createElement('canvas'); groundCanvas.width = canvas.width; groundCanvas.height = 80;
+        const gCtx = groundCanvas.getContext('2d');
+        
+        function generateGround() {
+            gCtx.fillStyle = '#0a0a0f'; gCtx.fillRect(0, 0, canvas.width, 80);
+            for(let i=0; i<800; i++) {
+                gCtx.fillStyle = Math.random() > 0.5 ? '#11121a' : '#050508';
+                let x = Math.random() * canvas.width, y = Math.random() * 80; gCtx.fillRect(x, y, 4, 2);
+                if(Math.random() > 0.8) { gCtx.fillStyle = 'rgba(25, 27, 40, 0.5)'; gCtx.fillRect(x, y, 8, 1); gCtx.fillRect(x-2, y+1, 8, 1); }
+            }
+        }
+        generateGround(); 
+
+        function crackGroundProcedural() {
+            for(let i=0; i<25; i++) {
+                gCtx.beginPath(); let x = Math.random() * canvas.width; let y = 0; gCtx.moveTo(x, y);
+                for(let j=0; j<6; j++) { x += (Math.random() - 0.5) * 30; y += 15; gCtx.lineTo(x, y); }
+                gCtx.strokeStyle = 'rgba(255, 0, 0, 0.6)'; gCtx.lineWidth = 6; gCtx.stroke();
+                gCtx.strokeStyle = '#110000'; gCtx.lineWidth = 3; gCtx.stroke();
+            }
+        }
+
+        // === LÓGICA DEL JUEGO ===
+        function startGame() {
+            initAudio(); state = 'PLAYING';
+            score = 0; globalDistance = 0; lastFootstepDist = 0; baseSpeed = 4; saws = []; nextSawTimer = 120;
+            ninja.x = 100; ninja.y = groundY; ninja.vy = 0; ninja.jumpCount = 0;
+            eventFlags = {}; mountainCollapseY = 0; endingTimer = 0; abyssOpened = false; ninjaLookingUp = false; redLightIntensity = 0;
+            generateGround(); 
+            
+            uiMenu.style.display = 'none'; uiGameOver.style.display = 'none'; uiScore.style.display = 'block';
+            uiScore.style.opacity = 1; trueEndingContainer.style.opacity = 0; setTimeout(()=> trueEndingContainer.style.display='none', 1000);
+            if(window.speechSynthesis) window.speechSynthesis.cancel();
+            uiSubtitle.style.opacity = 0; updateScoreUI();
+        }
+
+        function gameOver() {
+            if(state === 'ENDING') return;
+            state = 'GAMEOVER'; playCrashSound();
+            if (score > highScore) { highScore = score; localStorage.setItem('yoyais_highscore', highScore); }
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            uiSubtitle.style.opacity = 0;
+            
+            uiGameOver.style.display = 'block'; uiScore.style.display = 'none';
+            scoreText.innerText = `PUNTUACIÓN: ${Math.floor(score)}`;
+            gameOverHighScoreText.innerText = `MEJOR PUNTUACIÓN: ${Math.floor(highScore)}`;
+            menuHighScoreText.innerText = `MEJOR PUNTUACIÓN: ${Math.floor(highScore)}`;
+        }
+
+        function jump() {
+            if (state === 'MENU' || state === 'GAMEOVER') {
+                startGame();
+            } else if (state === 'PLAYING') {
+                if (ninja.onGround || ninja.jumpCount < ninja.maxJumps) {
+                    ninja.vy = ninja.jumpForce; ninja.onGround = false; ninja.jumpCount++; playJumpSound();
+                }
+            }
+        }
+
+        function releaseJump() {
+            if (state === 'PLAYING' && !ninja.onGround && ninja.vy < -2) ninja.vy *= 0.4;
+        }
+
+        window.addEventListener('keydown', (e) => { if((e.code === 'Space' || e.code === 'ArrowUp') && !e.repeat) { e.preventDefault(); jump(); } });
+        window.addEventListener('keyup', (e) => { if(e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); releaseJump(); } });
+        window.addEventListener('touchstart', jump); window.addEventListener('touchend', releaseJump);
+        window.addEventListener('mousedown', (e) => { if(e.target.tagName !== 'BUTTON') jump(); }); window.addEventListener('mouseup', releaseJump);
+        document.getElementById('playBtn').addEventListener('click', startGame); document.getElementById('restartBtn').addEventListener('click', startGame);
+
+        function updateScoreUI() { uiScore.innerText = Math.floor(score).toString().padStart(5, '0'); }
+
+        // Gráficos del Ojo Cósmico Optimizado (Mínimo uso de GPU para 60FPS)
+        function drawCosmicEye(ctx, radius, openness, opacity, t, pupilCompress = 0) {
+            ctx.save();
+            
+            // Reemplazo del creador de gradientes dinámico por el caché pre-renderizado
+            let gSize = radius + (40 * openness) + (pupilCompress * 100);
+            ctx.globalAlpha = opacity * Math.min(1.0, 0.6 + pupilCompress);
+            ctx.drawImage(eyeGlowCanvas, -gSize, -gSize, gSize*2, gSize*2);
+            ctx.globalAlpha = opacity;
+
+            ctx.fillStyle = '#110000';
+            ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(-radius, 0);
+            ctx.quadraticCurveTo(0 + Math.sin(t*0.002)*3, -radius * 1.6 * openness, radius, 0);
+            ctx.quadraticCurveTo(0 - Math.cos(t*0.003)*3, radius * 1.6 * openness, -radius, 0);
+            ctx.clip();
+
+            let irisX = Math.sin(t * 0.0004) * (radius * 0.25); let irisY = Math.cos(t * 0.0006) * (radius * 0.1);
+            if(pupilCompress > 0) { irisX *= (1-pupilCompress); irisY *= (1-pupilCompress); } 
+            
+            ctx.save();
+            ctx.translate(irisX, irisY);
+            ctx.rotate(Math.sin(t*0.0005)*0.2);
+            ctx.drawImage(irisCanvas, -radius, -radius);
+            
+            ctx.fillStyle = '#000000'; ctx.beginPath();
+            let pW = (radius * 0.25 + Math.sin(t*0.01)*4) * (1 - pupilCompress*0.8);
+            let pH = (radius * 0.5) * (1 - pupilCompress*0.8);
+            ctx.ellipse(0, 0, Math.max(2, pW), Math.max(5, pH), 0, 0, Math.PI * 2); ctx.fill();
+            
+            if(pupilCompress > 0) {
+                ctx.fillStyle = `rgba(255, 200, 200, ${pupilCompress})`;
+                ctx.beginPath(); ctx.arc(0, 0, radius * 0.1 * pupilCompress, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+            ctx.restore(); 
+            
+            ctx.save();
+            ctx.globalAlpha = opacity;
+            ctx.strokeStyle = '#050000'; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(-radius, 0); ctx.quadraticCurveTo(0 + Math.sin(t*0.002)*3, -radius * 1.6 * openness, radius, 0); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-radius, 0); ctx.quadraticCurveTo(0 - Math.cos(t*0.003)*3, radius * 1.6 * openness, -radius, 0); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255, 0, 0, 0.4)'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.restore();
+        }
+
+        // === BUCLE PRINCIPAL ===
+        function loop(timestamp) {
+            let deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+
+            let tensionLevel = 0; let eyeOpenness = 1.0; let eyeOpacity = 1.0; let eyeScale = 1.0;
+            let isDilated = false; let earthquakeIntensity = 0; let showMoon = true; let showEye = false;
+            let timeScale = 1.0; let isSilence = false; 
+            let pupilCompress = 0;
+
+            // SISTEMA DE FASES Y TEXTOS EXACTOS
+            if (score < 280 && state !== 'ENDING') {
+                tensionLevel = 0;
+            } else if (score < 300 && state !== 'ENDING') {
+                tensionLevel = (score - 280) / 20; 
+            } else if (score < 500 && state !== 'ENDING') {
+                // FASE 1: Ojo Activo y Textos
+                showMoon = false; showEye = true; tensionLevel = 1.3;
+                if (score >= 300 && !eventFlags.ph300) { eventFlags.ph300 = true; speakEventPhrase("TE VEO.", 0.1, 0.6); }
+                if (score >= 380 && !eventFlags.ph380) { eventFlags.ph380 = true; speakEventPhrase("NO PUEDES HUIR.", 0.1, 0.6); }
+                if (score >= 460 && !eventFlags.ph460) { eventFlags.ph460 = true; speakEventPhrase("EL CIELO TE OBSERVA.", 0.1, 0.6); }
+            } else if (score < 510 && state !== 'ENDING') {
+                showMoon = false; showEye = true; tensionLevel = 1.4; eyeOpenness = 1.0;
+                eyeOpacity = Math.max(0, 1.0 - ((score - 500) / 10)); 
+            } else if (score < 800 && state !== 'ENDING') {
+                showMoon = false; showEye = false; tensionLevel = 1.6;
+            } else if (score < 1000 && state !== 'ENDING') {
+                // FASE 3: Regreso del Ojo Gigante
+                showMoon = false; showEye = true; eyeScale = 3.5; tensionLevel = 1.8; 
+                if (!eventFlags.ph800) { 
+                    eventFlags.ph800 = true; speakEventPhrase("HORA DEL FIN.", 0.01, 0.4); 
+                    setTimeout(() => { if(state === 'PLAYING') speakEventPhrase("CADA SALTO TE ACERCÓ A MÍ.", 0.05, 0.5); }, 4500);
+                }
+            } else if (score < 1050 && state !== 'ENDING') {
+                // FASE 4: Colapso del mundo
+                showMoon = false; showEye = true; eyeScale = 3.8; tensionLevel = 2.0; 
+                isDilated = true; eyeOpenness = 1.0; earthquakeIntensity = 6.0; mountainCollapseY += 1 + ((score - 1000) / 50 * 8);
+                if (!eventFlags.ph1000) {
+                    eventFlags.ph1000 = true;
+                    crackGroundProcedural(); 
+                    speakEventPhrase("TU MUNDO ERA FRÁGIL.", 0.01, 0.4);
+                    setTimeout(() => { if(state === 'PLAYING') speakEventPhrase("AHORA CORRES SOBRE SU FINAL.", 0.01, 0.4); }, 4000);
+                    let crackCount = 0;
+                    let crackInterval = setInterval(() => {
+                        if (state !== 'PLAYING' || score >= 1050 || crackCount > 10) clearInterval(crackInterval);
+                        else { playEarthCrackSound(); crackCount++; }
+                    }, 400);
+                }
+            } else if (score < 1100 && state !== 'ENDING') {
+                showMoon = false; showEye = true; eyeScale = 3.8; tensionLevel = 2.2; 
+                isDilated = true; eyeOpenness = 1.0; earthquakeIntensity = 0.5; mountainCollapseY = canvas.height * 2; 
+            } else if (score < 1500 && state !== 'ENDING') {
+                // FASE 6: El Silencio Psicológico y El Monólogo Final
+                showMoon = false; showEye = true; 
+                
+                let progress1300 = Math.max(0, (score - 1300) / 200); 
+                eyeScale = 3.8 + (progress1300 * 0.7); 
+                tensionLevel = 2.2 + (progress1300 * 0.4); 
+                isDilated = true; eyeOpenness = 1.0; 
+                earthquakeIntensity = 0.5 + (progress1300 * 1.5); 
+                mountainCollapseY = canvas.height * 2; 
+                isSilence = true; 
+                redLightIntensity = progress1300 * 0.8; 
+
+                if (!eventFlags.ph1100) { eventFlags.ph1100 = true; crackGroundProcedural(); crackGroundProcedural(); }
+
+                if (score >= 1300 && !eventFlags.ph1300) { eventFlags.ph1300 = true; speakEventPhrase("NO HAY LUGAR EN ESTA DIMENSIÓN EN DONDE NO HABITE.", 0.05, 0.5); }
+                if (score >= 1345 && !eventFlags.ph1345) { eventFlags.ph1345 = true; speakEventPhrase("SOY ÚNICO DE LOS DE MI ESPECIE.", 0.05, 0.5); }
+                if (score >= 1390 && !eventFlags.ph1390) { eventFlags.ph1390 = true; speakEventPhrase("ELLOS...", 0.02, 0.3); }
+                if (score >= 1420 && !eventFlags.ph1420) { eventFlags.ph1420 = true; speakEventPhrase("ESTÁN MUERTOS.", 0.01, 0.3); crackGroundProcedural(); } 
+                if (score >= 1460 && !eventFlags.ph1460) { eventFlags.ph1460 = true; speakEventPhrase("YO SIGO AQUÍ.", 0.01, 0.2); }
+            }
+
+            let actualEyeOpenness = eyeOpenness;
+            if (showEye && eyeOpacity > 0.5 && score < 1000 && state !== 'ENDING') {
+                if (score >= 800) {
+                    if (Math.random() < 0.005 && blinkTimer <= 0) blinkTimer = 40;
+                    if (blinkTimer > 0) { actualEyeOpenness = 0.1; blinkTimer--; }
+                } else if (score >= 300 && score < 500) {
+                    if (Math.random() < 0.01 && blinkTimer <= 0) blinkTimer = 10;
+                    if (blinkTimer > 0) { actualEyeOpenness = 0.1; blinkTimer--; }
+                }
+            }
+
+            // TRIGGER DEL FINAL ÉPICO Y VERDADERO (1500 Puntos)
+            if (score >= 1500 && state === 'PLAYING') {
+                state = 'ENDING';
+                currentSpeedVal = baseSpeed * (1 + (2.2 * 0.4)); // Bloqueo de velocidad pre-cinemática
+                uiScore.style.opacity = 0; 
+            }
+
+            // === MÁQUINA DE ESTADOS CINEMÁTICA DEL FINAL ===
+            if (state === 'ENDING') {
+                showMoon = false; showEye = true; eyeScale = 4.5; tensionLevel = 2.5;
+                isDilated = true; isSilence = true; mountainCollapseY = canvas.height * 2; actualEyeOpenness = 1.0;
+                endingTimer++;
+
+                if (endingTimer < 150) {
+                    currentSpeedVal *= 0.98; // Desaceleración
+                    if(currentSpeedVal < 0.1) currentSpeedVal = 0;
+                    if (ninja.onGround && currentSpeedVal > 0.5 && (globalDistance - lastFootstepDist > 40)) { playFootstepSound(); lastFootstepDist = globalDistance; }
+                    redLightIntensity = Math.max(0, 0.8 - (endingTimer / 150 * 0.8));
+                } 
+                else if (endingTimer < 250) {
+                    currentSpeedVal = 0; redLightIntensity = 0; 
+                    pupilCompress = (endingTimer - 150) / 100;
+                    if (endingTimer === 150) playMeteorSound();
+                    meteorY = -100 + ((endingTimer - 150) / 100) * (groundY + 100);
+                }
+                else if (endingTimer < 400) {
+                    pupilCompress = 1.0; meteorY = groundY;
+                    if (endingTimer === 250) { playEarthCrackSound(); earthquakeIntensity = 10.0; abyssOpened = true; }
+                    if (endingTimer > 270) earthquakeIntensity = 0;
+                    redLightIntensity = Math.min(1.0, (endingTimer - 250) / 50);
+                }
+                else if (endingTimer < 650) {
+                    pupilCompress = 1.0; redLightIntensity = 1.0; abyssOpened = true; meteorY = groundY;
+                    ninjaLookingUp = true; 
+                    if (endingTimer === 400) speakEventPhrase("ESTE ES TU DESTINO.", 0.01, 0.4);
+                    if (endingTimer === 550) speakEventPhrase("TU FINAL.", 0.01, 0.3);
+                }
+                else if (endingTimer < 750) {
+                    pupilCompress = 1.0; redLightIntensity = 1.0; abyssOpened = true; meteorY = groundY;
+                    if (endingTimer === 650) { ninja.vy = -8; ninja.onGround = false; } // Salto de fe
+                    if (endingTimer > 650) {
+                        ninja.x += 1.5; 
+                        ninja.vy += ninja.gravityBase; ninja.y += ninja.vy;
+                        redLightIntensity += 0.05; 
+                    }
+                }
+                else if (endingTimer < 850) {
+                    redLightIntensity = 5.0;
+                    if (endingTimer === 750) {
+                        for(let i=0; i<300; i++) {
+                            disintegrationParticles.push({
+                                x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+                                vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 8, size: Math.random() * 4 + 1
+                            });
+                        }
+                    }
+                    if (endingTimer === 820) {
+                        whiteFlash.style.display = 'block'; 
+                        playEpicFinalChord(); 
+                    }
+                }
+                else {
+                    if (endingTimer === 860) { whiteFlash.style.display = 'none'; ctx.fillStyle = '#000'; ctx.fillRect(0,0, canvas.width, canvas.height); }
+                    if (endingTimer === 880) { trueEndingContainer.style.display = 'flex'; setTimeout(() => { trueEndingContainer.style.opacity = 1; }, 100); }
+                }
+            }
+
+            // --- LÓGICA DE MOVIMIENTO REGULAR JUGABLE ---
+            if (state === 'PLAYING') {
+                // VELOCIDAD CONSTANTE desde 800
+                let speedTension = score >= 800 ? 1.8 : tensionLevel;
+                speedMultiplier = 1 + (speedTension * 0.4); 
+                let currentSpeed = baseSpeed * speedMultiplier * timeScale;
+
+                score += 0.1 * speedMultiplier * timeScale; 
+                if (baseSpeed < 7.5 && score < 800) baseSpeed += 0.001 * timeScale; 
+                globalDistance += currentSpeed;
+                updateScoreUI();
+
+                if (!ninja.onGround) {
+                    let currentGravity = ninja.gravityBase;
+                    if (Math.abs(ninja.vy) < 1.5) currentGravity *= 0.4; 
+                    else if (ninja.vy > 0) currentGravity = ninja.gravityFall;
+                    ninja.vy += currentGravity; ninja.y += ninja.vy;
+                    if (ninja.y >= groundY) { ninja.y = groundY; ninja.vy = 0; ninja.onGround = true; ninja.jumpCount = 0; }
+                }
+
+                nextSawTimer -= currentSpeed * 0.2;
+                if (nextSawTimer <= 0 && score < 1100) { saws.push({ x: canvas.width + 16, y: groundY - 14, r: 16, angle: 0 }); nextSawTimer = 100 + Math.random() * 120; }
+
+                for (let i = saws.length - 1; i >= 0; i--) {
+                    let s = saws[i]; s.x -= currentSpeed; s.angle -= 0.1 * currentSpeed;
+                    const nLeft = ninja.x - 12, nRight = ninja.x + 12, nTop = ninja.y - 40, nBottom = ninja.y;
+                    let testX = s.x, testY = s.y;
+                    if (s.x < nLeft) testX = nLeft; else if (s.x > nRight) testX = nRight;
+                    if (s.y < nTop) testY = nTop; else if (s.y > nBottom) testY = nBottom;
+                    if (Math.sqrt((s.x - testX)**2 + (s.y - testY)**2) <= s.r - 4) gameOver();
+                    if (s.x < -s.r) saws.splice(i, 1);
+                }
+
+                if (ninja.onGround && (globalDistance - lastFootstepDist > 30) && !isSilence) {
+                    playFootstepSound(); lastFootstepDist = globalDistance;
+                }
+            } else if (state === 'MENU' || state === 'GAMEOVER') {
+                globalDistance += 1; currentSpeedVal = 1;
+            } else if (state === 'ENDING') {
+                globalDistance += currentSpeedVal;
+            }
+
+            // Audio Ambiente
+            if (audioStarted && droneGain) {
+                if (isSilence && state !== 'ENDING') {
+                    droneGain.gain.setTargetAtTime(0, audioCtx.currentTime, 1.5); windGain.gain.setTargetAtTime(0, audioCtx.currentTime, 1.5);
+                } else if (state !== 'ENDING') {
+                    droneGain.gain.setTargetAtTime(tensionLevel * 0.4, audioCtx.currentTime, 0.1);
+                    droneOscillator.frequency.setTargetAtTime(Math.max(10, 60 - (tensionLevel * 15)), audioCtx.currentTime, 0.1);
+                    windGain.gain.setTargetAtTime(0.2, audioCtx.currentTime, 0.1);
+                    windFilter.frequency.setTargetAtTime(400 - (tensionLevel * 100), audioCtx.currentTime, 0.1);
+                } else if (state === 'ENDING') {
+                    droneGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.5); windGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.5);
+                }
+            }
+
+            // === DIBUJO OPTIMIZADO PARA MÓVILES ===
+            if (endingTimer >= 860) { requestAnimationFrame(loop); return; } 
+            
+            // 1. Cielo con Caché
+            ctx.drawImage(bgCanvas, 0, 0, canvas.width, canvas.height);
+
+            if (redLightIntensity > 0 && !abyssOpened) {
+                ctx.fillStyle = `rgba(255, 0, 0, ${redLightIntensity * 0.3})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            ctx.save();
+            const moonYOffset = Math.sin(timestamp * 0.001) * 10;
+            let eyeYpos = (showEye && eyeScale > 1.5) ? 40 : 80;
+
+            if (score >= 800 && score < 880 && state !== 'ENDING') {
+                let emergenceProgress = (score - 800) / 80; 
+                let easeOut = 1 - Math.pow(1 - emergenceProgress, 3);
+                let startY = canvas.height + 250; 
+                eyeYpos = startY - ((startY - 40) * easeOut);
+            }
+
+            // Nota: Se usa el operador bitwise | 0 en las coordenadas para forzar números enteros 
+            // Esto anula el anti-aliasing de la GPU y dispara los FPS en celulares.
+            ctx.translate((canvas.width / 2) | 0, (eyeYpos + moonYOffset) | 0);
+            
+            if (showEye && endingTimer < 750) {
+                ctx.scale(eyeScale, eyeScale);
+                drawCosmicEye(ctx, moonRadius, actualEyeOpenness, eyeOpacity, timestamp, pupilCompress);
+            } else if (showMoon) {
+                let blurAmt = 40 + (tensionLevel * 30);
+                let tColor = Math.min(1, Math.max(0, (score - 280) / 20));
+                
+                // Resplandor Lunar 100% acelerado por hardware sin CPU recalculations
+                ctx.globalAlpha = (1 - tColor) * 0.6;
+                ctx.drawImage(whiteGlowCanvas, (-(moonRadius + blurAmt)) | 0, (-(moonRadius + blurAmt)) | 0, ((moonRadius + blurAmt)*2) | 0, ((moonRadius + blurAmt)*2) | 0);
+                if (tColor > 0) {
+                    ctx.globalAlpha = tColor * (0.6 + tensionLevel * 0.2);
+                    ctx.drawImage(eyeGlowCanvas, (-(moonRadius + blurAmt)) | 0, (-(moonRadius + blurAmt)) | 0, ((moonRadius + blurAmt)*2) | 0, ((moonRadius + blurAmt)*2) | 0);
+                }
+                
+                ctx.globalAlpha = 1.0;
+                ctx.rotate(timestamp * 0.0001); 
+                ctx.drawImage(moonCanvas, -moonRadius, -moonRadius);
+                
+                // Tinte rojo rápido sin "multiply"
+                if (tColor > 0) {
+                    ctx.globalAlpha = tColor * 0.6;
+                    ctx.fillStyle = '#cc0000';
+                    ctx.beginPath(); ctx.arc(0, 0, moonRadius, 0, Math.PI * 2); ctx.fill();
+                    ctx.globalAlpha = 1.0;
+                }
+            }
+            ctx.restore();
+
+            if (tensionLevel > 0 && endingTimer < 750) {
+                ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(0.85, tensionLevel * 0.65)})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            let qX = 0, qY = 0;
+            if (earthquakeIntensity > 0) {
+                qX = (Math.random() - 0.5) * 8 * earthquakeIntensity; qY = (Math.random() - 0.5) * 4 * earthquakeIntensity; 
+                if (Math.random() < 0.4 * earthquakeIntensity) {
+                    dustParticles.push({ x: Math.random() * canvas.width, y: groundY + Math.random() * 5, vx: (Math.random() - 0.5), vy: -Math.random() * (2 * earthquakeIntensity) - 1, size: Math.random() * (2 * earthquakeIntensity) + 1, life: 1.0 });
+                }
+            }
+
+            ctx.save(); ctx.translate(qX | 0, qY | 0);
+
+            if (mountainCollapseY < canvas.height && endingTimer < 750) {
+                ctx.save(); ctx.translate(0, mountainCollapseY | 0);
+                mountainBackOffset = (state === 'PLAYING') ? (mountainBackOffset + (baseSpeed*speedMultiplier) * 0.1) % canvas.width : mountainBackOffset;
+                mountainFrontOffset = (state === 'PLAYING') ? (mountainFrontOffset + (baseSpeed*speedMultiplier) * 0.3) % canvas.width : mountainFrontOffset;
+                ctx.drawImage(canvasMountainsBack, (-mountainBackOffset) | 0, 0); ctx.drawImage(canvasMountainsBack, (-mountainBackOffset + canvas.width) | 0, 0);
+                ctx.drawImage(canvasMountainsFront, (-mountainFrontOffset) | 0, 0); ctx.drawImage(canvasMountainsFront, (-mountainFrontOffset + canvas.width) | 0, 0);
+                ctx.restore();
+            }
+
+            if (endingTimer < 750) {
+                groundOffset = (state === 'PLAYING' || state === 'ENDING') ? (groundOffset + (state==='ENDING'?currentSpeedVal:baseSpeed*speedMultiplier)) % canvas.width : groundOffset;
+                ctx.drawImage(groundCanvas, (-groundOffset) | 0, groundY); ctx.drawImage(groundCanvas, (-groundOffset + canvas.width) | 0, groundY);
+                
+                // === EFECTO VISUAL DEL CRÁTER PRE-RENDERIZADO ===
+                if (abyssOpened) {
+                    let abyssX = 180; 
+                    ctx.clearRect(abyssX, groundY, canvas.width, canvas.height - groundY); 
+                    
+                    ctx.fillStyle = '#030000';
+                    ctx.fillRect(abyssX, groundY, canvas.width, canvas.height - groundY);
+
+                    ctx.globalAlpha = redLightIntensity;
+                    ctx.drawImage(abyssGlowCanvas, abyssX - 20, 0, 300, canvas.height);
+                    ctx.globalAlpha = 1.0;
+
+                    ctx.drawImage(abyssEdgeCanvas, abyssX - 50, groundY);
+
+                    for(let i = 0; i < 8; i++) {
+                        let rx = abyssX + 30 + (i * 15);
+                        let ry = groundY + 20 + (i * 20) + Math.sin(timestamp * 0.003 + i) * 15;
+                        ctx.fillStyle = '#11121a';
+                        ctx.fillRect(rx | 0, ry | 0, 10 + (i % 6), 10 + (i % 4));
+                        ctx.fillStyle = `rgba(255, 50, 0, ${redLightIntensity * 0.5})`;
+                        ctx.fillRect(rx | 0, ry | 0, 3, 10 + (i % 4));
+                    }
+                }
+            }
+
+            ctx.fillStyle = '#888';
+            for (let i = dustParticles.length - 1; i >= 0; i--) {
+                let p = dustParticles[i]; p.x += p.vx; p.y += p.vy; p.life -= 0.02;
+                if (p.life <= 0) dustParticles.splice(i, 1);
+                else { ctx.globalAlpha = p.life; ctx.fillRect((p.x) | 0, (p.y) | 0, p.size, p.size); }
+            }
+            ctx.globalAlpha = 1.0;
+
+            if (endingTimer === 0) {
+                saws.forEach(s => {
+                    ctx.save(); ctx.translate((s.x) | 0, (s.y) | 0); ctx.rotate(s.angle); ctx.drawImage(sawCanvas, -18, -18); ctx.restore();
+                });
+            }
+
+            if (endingTimer > 150 && endingTimer < 250) {
+                let mX = 180; 
+                ctx.drawImage(meteorCanvas, mX - 80, (meteorY - 80) | 0);
+                
+                for(let i=0; i<10; i++) {
+                    ctx.fillStyle = (i%2===0) ? '#ff0000' : '#ffaa00';
+                    ctx.fillRect((mX - 30 + Math.random()*60) | 0, (meteorY - 20 - Math.random()*150) | 0, 3 + Math.random()*3, 3 + Math.random()*8);
+                }
+            }
+
+            if (endingTimer < 800) {
+                drawNinja(ctx, ninja, timestamp, state, (state==='ENDING'?currentSpeedVal:baseSpeed*speedMultiplier), ninjaLookingUp);
+            }
+
+            if (endingTimer >= 750) {
+                ctx.fillStyle = '#ff0000';
+                for (let i = 0; i < disintegrationParticles.length; i++) {
+                    let p = disintegrationParticles[i]; p.x += p.vx; p.y += p.vy;
+                    ctx.fillRect((p.x) | 0, (p.y) | 0, p.size, p.size);
+                }
+            }
+
+            ctx.restore(); 
+
+            requestAnimationFrame(loop);
+        }
+
+        function drawNinja(ctx, n, t, gameState, speed, isLookingUp = false) {
+            const scale = 2; ctx.save(); ctx.translate((n.x) | 0, (n.y) | 0);
+            const cDark = '#080808', cMid = '#1a1a1a', cSkin = '#e0c0a0', cRed = '#b30000', cEye = '#ff1111';
+
+            let legRunOffset = 0, legRunOffset2 = 0, torsoBounce = 0;
+            if (!n.onGround) { legRunOffset = -8 * scale; legRunOffset2 = 4 * scale; torsoBounce = -2 * scale; } 
+            else if (speed > 0.5) {
+                legRunOffset = Math.sin(globalDistance * 0.1) * 8 * scale;
+                legRunOffset2 = Math.cos(globalDistance * 0.1) * 8 * scale;
+                torsoBounce = Math.abs(Math.sin(globalDistance * 0.2)) * -2 * scale;
+            } else { torsoBounce = Math.sin(t * 0.002) * 1.5; }
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)'; ctx.beginPath();
+            let shadowYOffset = (n.onGround) ? torsoBounce : (groundY - n.y);
+            ctx.ellipse(0, shadowYOffset, 25 - (groundY - n.y)*0.1, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+            ctx.translate(0, torsoBounce - 45);
+
+            ctx.fillStyle = cDark;
+            ctx.fillRect(-6*scale + legRunOffset, 20*scale, 6*scale, 16*scale);
+            ctx.fillRect(-2*scale + legRunOffset2, 20*scale, 6*scale, 16*scale);
+
+            ctx.save(); 
+            if(speed > 0.5) ctx.rotate(0.1); 
+            if(isLookingUp) ctx.rotate(-0.1); 
+
+            ctx.fillStyle = cDark; ctx.fillRect(-12*scale, 0, 24*scale, 20*scale); 
+            ctx.fillStyle = cMid; ctx.fillRect(-10*scale, 2*scale, 8*scale, 12*scale); 
+            ctx.fillStyle = '#222'; ctx.fillRect(-13*scale, 18*scale, 26*scale, 3*scale); 
+
+            ctx.fillStyle = cSkin; ctx.fillRect(4*scale, 4*scale, 5*scale, 12*scale);
+            ctx.fillStyle = cDark; ctx.fillRect(3*scale, 10*scale, 7*scale, 6*scale);
+
+            ctx.save();
+            if(isLookingUp) { ctx.translate(2*scale, -2*scale); ctx.rotate(-0.3); } 
+            ctx.fillStyle = cDark; ctx.fillRect(-8*scale, -14*scale, 16*scale, 14*scale);
+            ctx.fillStyle = cRed; ctx.fillRect(-9*scale, -10*scale, 18*scale, 4*scale);
+            ctx.fillStyle = 'rgba(255, 17, 17, 0.4)'; ctx.fillRect(3*scale, -10*scale, 5*scale, 3.5*scale);
+            ctx.fillStyle = cEye; ctx.fillRect(4*scale, -9*scale, 3*scale, 1.5*scale);
+            ctx.restore(); 
+
+            const wind = Math.sin(t * 0.01) * 8 + (speed * 2); 
+            ctx.fillStyle = cRed; ctx.beginPath();
+            ctx.moveTo(-9*scale, -8*scale); ctx.lineTo((-16 - wind)*scale, -4*scale);
+            ctx.lineTo((-20 - wind*1.5)*scale, 2*scale); ctx.lineTo((-16 - wind)*scale, 2*scale);
+            ctx.lineTo(-9*scale, -6*scale); ctx.fill();
+
+            ctx.restore(); ctx.restore(); 
+        }
+
+        requestAnimationFrame(loop);
+
+    </script>
+</body>
+</html>
